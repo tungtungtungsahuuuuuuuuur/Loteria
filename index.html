@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lotería de Componentes - Jugador</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .board {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            max-width: 900px;
+        }
+
+        .card {
+            background: linear-gradient(145deg, #f0f0f0, #ffffff);
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            position: relative;
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .card.marked {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            border-color: #ffd700;
+            transform: scale(0.95);
+        }
+
+        .card.marked .card-name {
+            color: white;
+        }
+
+        .card.marked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            color: rgba(255, 215, 0, 0.8);
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        .card-icon {
+            font-size: 60px;
+            margin-bottom: 10px;
+        }
+
+        .card-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #333;
+            margin-top: 10px;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        @media (max-width: 768px) {
+            .board {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎮 Lotería de Componentes de Computadora 🎮</h1>
+        <p>¡Haz clic en las cartas que vayan saliendo!</p>
+    </div>
+
+    <div class="board" id="board"></div>
+
+    <div class="controls">
+        <button class="btn" onclick="resetBoard()">🔄 Nueva Tabla</button>
+        <button class="btn" onclick="clearMarked()">🧹 Limpiar Marcas</button>
+    </div>
+
+    <script>
+        const components = [
+            { name: 'CPU', icon: '🖥️' },
+            { name: 'GPU', icon: '🎮' },
+            { name: 'RAM', icon: '💾' },
+            { name: 'Disco Duro', icon: '💿' },
+            { name: 'SSD', icon: '⚡' },
+            { name: 'Placa Madre', icon: '🔌' },
+            { name: 'Fuente de Poder', icon: '🔋' },
+            { name: 'Monitor', icon: '🖥️' },
+            { name: 'Teclado', icon: '⌨️' },
+            { name: 'Mouse', icon: '🖱️' },
+            { name: 'Ventilador', icon: '🌀' },
+            { name: 'Case/Gabinete', icon: '📦' },
+            { name: 'Tarjeta de Red', icon: '🌐' },
+            { name: 'Tarjeta de Sonido', icon: '🔊' },
+            { name: 'USB', icon: '🔌' },
+            { name: 'HDMI', icon: '📺' },
+            { name: 'Memoria Cache', icon: '⚡' },
+            { name: 'BIOS', icon: '⚙️' },
+            { name: 'Pasta Térmica', icon: '❄️' },
+            { name: 'Lector de DVD', icon: '💿' },
+            { name: 'Webcam', icon: '📷' },
+            { name: 'Micrófono', icon: '🎤' },
+            { name: 'Bocinas', icon: '🔈' },
+            { name: 'Router', icon: '📡' }
+        ];
+
+        let selectedComponents = [];
+        let markedCards = new Set();
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function generateBoard() {
+            const shuffled = shuffleArray(components);
+            selectedComponents = shuffled.slice(0, 16);
+            
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            
+            selectedComponents.forEach((component, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.index = index;
+                card.innerHTML = `
+                    <div class="card-icon">${component.icon}</div>
+                    <div class="card-name">${component.name}</div>
+                `;
+                card.onclick = () => toggleCard(index);
+                board.appendChild(card);
+            });
+            
+            markedCards.clear();
+        }
+
+        function toggleCard(index) {
+            const card = document.querySelector(`.card[data-index="${index}"]`);
+            
+            if (markedCards.has(index)) {
+                markedCards.delete(index);
+                card.classList.remove('marked');
+            } else {
+                markedCards.add(index);
+                card.classList.add('marked');
+                
+                // Efecto de sonido simulado
+                card.style.animation = 'none';
+                setTimeout(() => {
+                    card.style.animation = '';
+                }, 10);
+            }
+            
+            checkWin();
+        }
+
+        function checkWin() {
+            // Verificar si hay línea (horizontal, vertical o diagonal)
+            const positions = Array.from(markedCards);
+            
+            // Líneas horizontales
+            for (let i = 0; i < 4; i++) {
+                const line = [i*4, i*4+1, i*4+2, i*4+3];
+                if (line.every(pos => markedCards.has(pos))) {
+                    announceWin('¡LÍNEA HORIZONTAL!');
+                    return;
+                }
+            }
+            
+            // Líneas verticales
+            for (let i = 0; i < 4; i++) {
+                const line = [i, i+4, i+8, i+12];
+                if (line.every(pos => markedCards.has(pos))) {
+                    announceWin('¡LÍNEA VERTICAL!');
+                    return;
+                }
+            }
+            
+            // Diagonales
+            if ([0, 5, 10, 15].every(pos => markedCards.has(pos))) {
+                announceWin('¡DIAGONAL!');
+                return;
+            }
+            
+            if ([3, 6, 9, 12].every(pos => markedCards.has(pos))) {
+                announceWin('¡DIAGONAL!');
+                return;
+            }
+            
+            // Tabla llena
+            if (markedCards.size === 16) {
+                announceWin('¡TABLA LLENA!');
+            }
+        }
+
+        function announceWin(message) {
+            setTimeout(() => {
+                alert(`🎉 ${message} 🎉\n\n¡FELICIDADES, GANASTE!`);
+            }, 300);
+        }
+
+        function resetBoard() {
+            generateBoard();
+        }
+
+        function clearMarked() {
+            markedCards.clear();
+            document.querySelectorAll('.card').forEach(card => {
+                card.classList.remove('marked');
+            });
+        }
+
+        // Generar tabla al cargar
+        generateBoard();
+    </script>
+</body>
+</html>
